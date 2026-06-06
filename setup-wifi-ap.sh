@@ -191,7 +191,11 @@ EOF
 # --- Enable IP forwarding ---
 echo "[6/7] IP forwarding en NAT instellen..."
 
-sed -i 's/^#\?net.ipv4.ip_forward=.*/net.ipv4.ip_forward=1/' /etc/sysctl.conf
+if [ -f /etc/sysctl.conf ]; then
+    sed -i 's/^#\?net.ipv4.ip_forward=.*/net.ipv4.ip_forward=1/' /etc/sysctl.conf
+else
+    echo "net.ipv4.ip_forward=1" > /etc/sysctl.conf
+fi
 sysctl -w net.ipv4.ip_forward=1 > /dev/null
 
 # NAT: forward WiFi traffic to ethernet
