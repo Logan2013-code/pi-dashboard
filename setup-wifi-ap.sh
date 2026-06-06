@@ -181,7 +181,11 @@ fi
 
 cat > /etc/dnsmasq.d/pidash-ap.conf << EOF
 interface=wlan0
+listen-address=${AP_IP}
 bind-interfaces
+no-resolv
+server=8.8.8.8
+server=8.8.4.4
 dhcp-range=${AP_DHCP_START},${AP_DHCP_END},255.255.255.0,24h
 dhcp-option=option:dns-server,8.8.8.8,8.8.4.4
 dhcp-option=option:router,${AP_IP}
@@ -228,12 +232,24 @@ EOF
 
 # --- Enable and start services ---
 echo "[7/7] Services starten..."
+
+# Ensure wlan0 has the static IP before starting dnsmasq
+ip link set wlan0 up 2>/dev/null || true
+ip addr flush dev wlan0 2>/dev/null || true
+ip addr add ${AP_IP}/24 dev wlan0 2>/dev/null || true
+
+# Stop wpa_supplicant on wlan0 so hostapd can use it
+systemctl stop wpa_supplicant 2>/dev/null || true
+killall wpa_supplicant 2>/dev/null || true
+
 systemctl unmask hostapd 2>/dev/null || true
 systemctl enable hostapd
 systemctl enable dnsmasq
 systemctl restart dhcpcd 2>/dev/null || true
-systemctl restart dnsmasq
+sleep 1
 systemctl restart hostapd
+sleep 1
+systemctl restart dnsmasq
 
 # --- Verify ---
 echo
