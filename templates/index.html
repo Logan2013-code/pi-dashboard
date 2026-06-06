@@ -115,6 +115,44 @@
 </header>
 
 <main>
+    <!-- WiFi AP Section -->
+    <div id="wifi-section" style="display:none; margin-bottom: 24px;">
+        <div class="wifi-card">
+            <div class="wifi-card-header">
+                <div class="wifi-title">
+                    <span class="wifi-icon">&#9783;</span>
+                    <div>
+                        <h3 id="wifi-ssid">WiFi Access Point</h3>
+                        <span class="wifi-details" id="wifi-details"></span>
+                    </div>
+                </div>
+                <div style="display:flex; align-items:center; gap:10px;">
+                    <span class="bot-status-text" id="wifi-status-badge">-</span>
+                    <button class="btn btn-sm" onclick="showWifiLogs()">Logs</button>
+                </div>
+            </div>
+            <div class="wifi-info">
+                <div class="wifi-stat">
+                    <span class="wifi-stat-label">IP Adres</span>
+                    <span class="wifi-stat-value" id="wifi-ip">-</span>
+                </div>
+                <div class="wifi-stat">
+                    <span class="wifi-stat-label">Verbonden</span>
+                    <span class="wifi-stat-value" id="wifi-clients">0 apparaten</span>
+                </div>
+                <div class="wifi-stat">
+                    <span class="wifi-stat-label">Band</span>
+                    <span class="wifi-stat-value" id="wifi-band">-</span>
+                </div>
+                <div class="wifi-stat">
+                    <span class="wifi-stat-label">Kanaal</span>
+                    <span class="wifi-stat-value" id="wifi-channel">-</span>
+                </div>
+            </div>
+            <div class="wifi-actions" id="wifi-actions"></div>
+        </div>
+    </div>
+
     <div class="toolbar">
         <h2 id="bot-count">Laden...</h2>
         <button class="btn btn-primary" onclick="openAddModal()">+ Toevoegen</button>

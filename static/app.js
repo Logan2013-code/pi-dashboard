@@ -9,9 +9,11 @@ document.addEventListener('DOMContentLoaded', () => {
     loadBots();
     loadSystem();
     loadTunnel();
+    loadWifi();
     setInterval(loadSystem, 5000);
     setInterval(loadBots, 8000);
     setInterval(loadTunnel, 30000);
+    setInterval(loadWifi, 10000);
 });
 
 // --- API helpers ---
@@ -127,6 +129,76 @@ async function changePassword() {
     } else {
         toast(res.error, 'error');
     }
+}
+
+// --- WiFi AP ---
+async function loadWifi() {
+    try {
+        const data = await api('/wifi');
+        const section = document.getElementById('wifi-section');
+
+        if (!data.installed) {
+            section.style.display = 'none';
+            return;
+        }
+
+        section.style.display = '';
+
+        document.getElementById('wifi-ssid').textContent = data.ssid || 'WiFi Access Point';
+        document.getElementById('wifi-details').textContent = `hostapd: ${data.hostapd} | dnsmasq: ${data.dnsmasq}`;
+        document.getElementById('wifi-ip').textContent = data.ip || '-';
+        document.getElementById('wifi-clients').textContent = `${data.client_count} apparaten`;
+        document.getElementById('wifi-band').textContent = data.band || '-';
+        document.getElementById('wifi-channel').textContent = data.channel || '-';
+
+        const badge = document.getElementById('wifi-status-badge');
+        badge.className = 'bot-status-text ' + (data.active ? 'active' : 'inactive');
+        badge.textContent = data.active ? 'Actief' : 'Gestopt';
+
+        const actions = document.getElementById('wifi-actions');
+        if (data.active) {
+            actions.innerHTML = `
+                <button class="btn btn-sm btn-warning" onclick="wifiAction('stop')">Stop WiFi</button>
+                <button class="btn btn-sm btn-primary" onclick="wifiAction('restart')">Herstart WiFi</button>
+            `;
+        } else {
+            actions.innerHTML = `
+                <button class="btn btn-sm btn-success" onclick="wifiAction('start')">Start WiFi</button>
+            `;
+        }
+    } catch (e) { /* retry next interval */ }
+}
+
+async function wifiAction(action) {
+    const labels = { start: 'WiFi starten', stop: 'WiFi stoppen', restart: 'WiFi herstarten' };
+    toast(`${labels[action]}...`);
+    const res = await api(`/wifi/${action}`, { method: 'POST' });
+    if (res.status === 'ok') {
+        toast(`WiFi ${action === 'start' ? 'gestart' : action === 'stop' ? 'gestopt' : 'herstart'}`);
+    } else {
+        toast(`Fout: ${res.output}`, 'error');
+    }
+    setTimeout(loadWifi, 2000);
+}
+
+async function showWifiLogs() {
+    const viewer = document.getElementById('log-viewer');
+    const title = document.getElementById('log-title');
+    const content = document.getElementById('log-content');
+
+    title.textContent = 'Logs: WiFi Access Point';
+    viewer.classList.add('active');
+
+    if (logInterval) clearInterval(logInterval);
+
+    async function fetchLogs() {
+        const res = await api('/wifi/logs');
+        content.textContent = res.logs || '(geen logs)';
+        content.scrollTop = content.scrollHeight;
+    }
+
+    await fetchLogs();
+    logInterval = setInterval(fetchLogs, 3000);
 }
 
 // --- Bots ---

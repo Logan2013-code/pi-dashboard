@@ -560,5 +560,78 @@ def bot_pull(name):
     })
 
 
+WIFI_AP_CONFIG = DATA_DIR / "wifi_ap.json"
+
+
+def load_wifi_config():
+    if WIFI_AP_CONFIG.exists():
+        return json.loads(WIFI_AP_CONFIG.read_text())
+    return None
+
+
+@app.route("/api/wifi")
+@login_required
+def wifi_status():
+    config = load_wifi_config()
+    if not config:
+        return jsonify({"installed": False})
+
+    code, out, _ = run_helper("wifi-status")
+    parts = out.split("|") if out else ["inactive", "inactive"]
+    hostapd_status = parts[0] if len(parts) > 0 else "inactive"
+    dnsmasq_status = parts[1] if len(parts) > 1 else "inactive"
+
+    clients = []
+    code2, client_out, _ = run_helper("wifi-clients")
+    if client_out:
+        current = {}
+        for line in client_out.splitlines():
+            line = line.strip()
+            if line.startswith("Station"):
+                if current:
+                    clients.append(current)
+                current = {"mac": line.split()[1]}
+            elif "signal:" in line:
+                current["signal"] = line.split("signal:")[1].strip()
+            elif "rx bytes:" in line:
+                current["rx"] = line.split("rx bytes:")[1].strip()
+            elif "tx bytes:" in line:
+                current["tx"] = line.split("tx bytes:")[1].strip()
+            elif "connected time:" in line:
+                current["uptime"] = line.split("connected time:")[1].strip()
+        if current:
+            clients.append(current)
+
+    return jsonify({
+        "installed": True,
+        "active": hostapd_status == "active",
+        "hostapd": hostapd_status,
+        "dnsmasq": dnsmasq_status,
+        "ssid": config.get("ssid", ""),
+        "band": config.get("band", ""),
+        "channel": config.get("channel", 0),
+        "ip": config.get("ip", ""),
+        "clients": clients,
+        "client_count": len(clients),
+    })
+
+
+@app.route("/api/wifi/<action>", methods=["POST"])
+@login_required
+def wifi_action(action):
+    if action not in ("start", "stop", "restart"):
+        return jsonify({"error": "Ongeldige actie"}), 400
+    code, out, err = run_helper(f"wifi-{action}")
+    return jsonify({"status": "ok" if code == 0 else "error", "output": err or out})
+
+
+@app.route("/api/wifi/logs")
+@login_required
+def wifi_logs():
+    lines = request.args.get("lines", "100")
+    code, out, err = run_helper("wifi-logs", "", lines)
+    return jsonify({"logs": out or err})
+
+
 if __name__ == "__main__":
     app.run(host="0.0.0.0", port=8080)

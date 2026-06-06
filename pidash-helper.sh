@@ -32,6 +32,31 @@ case "$ACTION" in
     remove-service)
         rm -f "/etc/systemd/system/${PREFIX}${NAME}.service"
         ;;
+    wifi-status)
+        hostapd_active=$(systemctl is-active hostapd 2>/dev/null || echo "inactive")
+        dnsmasq_active=$(systemctl is-active dnsmasq 2>/dev/null || echo "inactive")
+        echo "${hostapd_active}|${dnsmasq_active}"
+        ;;
+    wifi-start)
+        systemctl start hostapd
+        systemctl start dnsmasq
+        ;;
+    wifi-stop)
+        systemctl stop hostapd
+        systemctl stop dnsmasq
+        ;;
+    wifi-restart)
+        systemctl restart hostapd
+        systemctl restart dnsmasq
+        ;;
+    wifi-clients)
+        if command -v iw > /dev/null 2>&1; then
+            iw dev wlan0 station dump 2>/dev/null || echo ""
+        fi
+        ;;
+    wifi-logs)
+        journalctl -u hostapd -u dnsmasq -n "$LINES" --no-pager -o short-iso 2>/dev/null || true
+        ;;
     *)
         echo "Unknown action: $ACTION" >&2
         exit 1
